@@ -43,3 +43,13 @@
 .bag b.w{width:auto;height:26px;border-radius:13px;padding:0 9px;font:700 15px/20px Fredoka,sans-serif;color:#12383b;border-width:3px}
 .wl.pre{font-size:clamp(20px,2.4vw,34px);font-weight:700;color:#12383b;background:#fff7e8;padding:6px 16px;border-radius:12px}
 .wl.sn.big{font-size:clamp(20px,2.2vw,32px);font-weight:700;padding:8px 18px}
+
+/* ---------- several people ---------- */
+.nm2.cpu{opacity:.72;font-weight:600}.nm2.me{font-size:clamp(14px,1.25vw,19px)}
+.nm2.out{padding:5px 12px;border:3px solid #fff7e8;font-size:clamp(15px,1.4vw,21px)}.nm2.out::after{content:'';position:absolute;left:50%;top:50%;width:0;height:0;margin:-9px;border:9px solid transparent;border-left:15px solid #fff7e8;border-right:0;transform:rotate(var(--a)) translateX(52px)}
+.team .cpu{opacity:.62}.team .off{border:3px dashed var(--c)}
+.gate{font:600 clamp(24px,2.6vw,40px)/1 Fredoka,sans-serif;background:var(--sun);color:#3a2503;border-radius:14px;padding:9px 18px;white-space:pre}
+.chip.w{width:auto;padding:0 12px;border-radius:15px;border-bottom:4px solid var(--c);box-shadow:none}.chip.w::after{content:none}
+.hold{position:absolute;inset:0;background:#0b383cd9;display:grid;place-content:center;text-align:center;gap:8px;z-index:4}.hold b{font:600 clamp(32px,5vw,60px)/1.1 Fredoka,sans-serif;color:var(--sun)}.hold span{font-size:clamp(17px,1.8vw,26px);font-weight:700}
+.tiny{color:var(--dim);font-weight:700}
+@media(max-width:640px){.nm2.cpu{display:none}}
