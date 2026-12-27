@@ -45,7 +45,7 @@ const cube=(x,y,z,s,c,r=0)=>{if(bits.count>=90||s<=0)return;QQ.setFromAxisAngle(
 const slow=matchMedia('(prefers-reduced-motion:reduce)').matches;let walk=false,yaw=-.34,yawT=-.34,shake=0;
 const ez=t=>t*t*(3-2*t),seg=(p,a,b)=>ez(Math.max(0,Math.min(1,(p-a)/(b-a))));
 function pose(i,t,dt){
- const a=act[i],p=a.m.userData.p,on=S.all||S.i===i,[x,z]=spot(i);a.vis+=((on?1:0)-a.vis)*Math.min(1,dt*9);if(!on&&a.vis<.03)a.vis=0;
+ const a=act[i];if(!a.m){a.g.visible=false;a.vis=0;U.hp.value[i].z=0;return}const p=a.m.userData.p,on=S.all||S.i===i,[x,z]=spot(i);a.vis+=((on?1:0)-a.vis)*Math.min(1,dt*9);if(!on&&a.vis<.03)a.vis=0;
  a.g.visible=a.vis>0&&(S.all||S.i===i);a.pop=Math.max(0,a.pop-dt*2.6);const k=(S.all?a.vis:Math.max(.6,a.vis))*(1+Math.sin(a.pop*Math.PI*2)*.06*a.pop);a.g.scale.set(k*(2-Math.min(1.1,k))**.0,k,k);
  a.g.position.set(x,0,z);a.g.rotation.y=S.all?-(i-2.5)*.045:0;U.hp.value[i].set(x,z,a.g.visible?a.vis:0);
  const T=t*1.0+i*1.3,b=slow?0:Math.sin(T*2.2),W=walk?Math.sin(T*8.5):0,W2=walk?Math.abs(Math.cos(T*8.5)):0;let u=0;if(a.use){u=(t-a.use)/1.15;if(u>=1){a.use=0;u=0}}
@@ -92,7 +92,7 @@ export function frame(ms){
  FX.time.value=t;if(U.on.value){mirror()}useBloom?bloom.render(scene,cam):R.render(scene,cam);
  if(S.all)plates();
 }
-let snap=0;let auto=[],pt=0;let paused=false;function loop(ms){if(paused){pt=0;return}if(pt&&ms-pt<900)auto.push(ms-pt);pt=ms;if(auto.length>70){const a=auto.slice(20).sort((x,y)=>x-y)[25];auto=[];if(a>30&&pr>.7){pr=Math.max(.7,pr*.8);size()}else if(a>40&&pr<=.7){if(useBloom)useBloom=false;else U.on.value=0}}frame(ms);requestAnimationFrame(loop)}
+let snap=0;let auto=[],pt=0;let paused=false;function loop(ms){if(paused){pt=0;return}if(pt&&ms-pt<900)auto.push(ms-pt);pt=ms;if(auto.length>70){const a=auto.slice(20).sort((x,y)=>x-y)[25];auto=[];if(!act.every(a=>a.m));else if(a>30&&pr>.7){pr=Math.max(.7,pr*.8);size()}else if(a>40&&pr<=.7){if(useBloom)useBloom=false;else U.on.value=0}}frame(ms);requestAnimationFrame(loop)}
 function plates(){[...$('plates').children].forEach((e,i)=>{const[x,z]=spot(i);V.set(x,0,z+7).project(cam);e.style.left=(V.x*.5+.5)*100+'%';e.style.top=(-V.y*.5+.5)*100+'%'})}
 /* ---------- interface ---------- */
 const G={Body:[['sex','Hero',['boy','girl'],'face'],['skin','Skin',H.SKIN],['eyes','Expression',H.EYES,'face'],['eye','Eyes',H.EYEC]],
@@ -153,6 +153,6 @@ $('copy').onclick=async e=>{const b=e.target;try{await navigator.clipboard.write
 let dr=null;cv.onpointerdown=e=>{dr={x:e.clientX,y:yawT,m:0};cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dr){const d=e.clientX-dr.x;dr.m=Math.max(dr.m,Math.abs(d));yawT=dr.y-d*.011}};
 cv.onpointerup=e=>{if(dr&&dr.m<6&&S.all){const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;let b=0,m=9;for(let i=0;i<6;i++){const[a,z]=spot(i);V.set(a,14,z).project(cam);const d=Math.abs(V.x*.5+.5-x);if(d<m){m=d;b=i}}pick(b)}dr=null};
 cv.onkeydown=e=>{if(e.key==='ArrowLeft')yawT-=.3;if(e.key==='ArrowRight')yawT+=.3};
-const boot=async d=>{try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}load(d);await Promise.all(S.hs.map((h,i)=>warm(h,i,HQ)));S.hs.forEach((_,i)=>rebuild(i));size();const ro=new ResizeObserver(size);ro.observe(cv.parentElement);ui();$('wait').remove();if(lastRoom())openLobby();
+const boot=async d=>{try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}load(d);{const w=S.hs.map((h,i)=>warm(h,i,HQ,!S.all&&i===S.i));await(S.all?Promise.all(w):w[S.i])}S.hs.forEach((_,i)=>rebuild(i));size();const ro=new ResizeObserver(size);ro.observe(cv.parentElement);ui();$('wait').remove();if(lastRoom())openLobby();
  if(q.has('test')){window.T={snap:v=>snap=v,U,fm,key,scene,frame,S,ui,act,pick,set,R,yaw:v=>{yaw=yawT=v},jobs:()=>jobs.length,get L(){return L},walk:v=>walk=v,rebuild}}else requestAnimationFrame(loop);setTimeout(prepare,900);setTimeout(()=>{if(!paused){warmZoo();S.hs.forEach((h,i)=>warm(h,i,.36))}},2500)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);

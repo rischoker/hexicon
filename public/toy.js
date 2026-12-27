@@ -192,14 +192,22 @@ export const Q_GAME=.42,Q_SHOW=.6,Q_ICON=.34;
 let pool=null,wait=[],busy=new Map();
 const make=j=>j.h?parts(j.h,j.i,j.q)[j.n][1]():carve(j.n);
 const crew=()=>{if(pool)return pool;pool=[];try{for(let i=0;i<mx(1,mn(3,(navigator.hardwareConcurrency||2)-1));i++){const w=new Worker(new URL('./toy.js',import.meta.url),{type:'module'});w.on=null;w.onmessage=e=>{const j=w.on;w.on=null;j&&fin(j,e.data);pump()};w.onerror=e=>{e.preventDefault?.();const j=w.on;pool=pool.filter(q=>q!==w);w.terminate();if(j)wait.unshift(j);pump()};pool.push(w)}}catch(e){pool=[]}return pool};
-const fin=(j,v)=>{j.h?put(j.k,v):cooked.set(j.n,v);busy.delete(j.k);j.ok()};let tick=0;
+const fin=(j,v,old)=>{j.h?put(j.k,v):cooked.set(j.n,v);busy.delete(j.k);j.ok();old||disk.put(j.k,v)};let tick=0;
+/* what is already sculpted stays in the browser: the next visit opens at once. Every deploy has its own address, so old shapes are thrown away */
+export const disk=(()=>{const tag=/\/v\/[0-9a-f]{10}\//.exec(import.meta.url)?.[0];let db=null,out=[],to=0;if(!tag||typeof document==='undefined'||!globalThis.indexedDB)return{get:async()=>null,put(){}};
+ const ask=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}),st=m=>db.transaction('s',m).objectStore('s');
+ const open=Promise.race([(async()=>{const r=indexedDB.open('hexicon-shapes',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');const d=await ask(r);db=d;d.onversionchange=()=>{d.close();db=null};if(await ask(st('readonly').get('tag'))!==tag||await ask(st('readonly').count())>900){const s=st('readwrite');s.clear();s.put(tag,'tag')}return true})(),new Promise(r=>setTimeout(()=>r(false),1500))]).catch(()=>false);
+ const flush=()=>{to=0;const l=out;out=[];if(!db)return;try{const s=st('readwrite');for(const[k,v]of l)s.put(v,k)}catch(e){}};
+ return{async get(k){try{return await open&&db?await ask(st('readonly').get(k)):null}catch(e){return null}},put(k,v){out.push([k,v]);if(!to)to=setTimeout(flush,400)}}})();
+/* first the shelf, then the workshop */
+const send=(j,first)=>{j.first=first;disk.get(j.k).then(v=>{if(v)return fin(j,v,true);j.first?wait.unshift(j):wait.push(j);pump()})},hurry=j=>{j.first=true;if(wait.includes(j)){wait=wait.filter(q=>q!==j);wait.unshift(j)}};
 function pump(){const P=crew();if(!P.length){if(!tick&&wait.length)tick=setTimeout(()=>{tick=0;const j=wait.shift();if(j){fin(j,make(j));pump()}},0);return}for(const w of P)if(!w.on&&wait.length){const j=w.on=wait.shift();w.postMessage([j.h,j.i,j.q,j.n])}}
 /* creatures and statues */
 const cooked=new Map(),protoZ={};let zp=null;const carve=n=>sculpt(ZOO[n]().map(p=>({...p,c:(p.c||.55)*1.14})),.55,[]);
 export const zoo=n=>{if(!protoZ[n]){zp??=Object.fromEntries(Object.entries(PAL).map(([k,[c,kd,r,o]])=>[k,paint(c,kd,r,o||{})]));protoZ[n]=toMesh(cooked.get(n)||carve(n),zp,[0,0,0]);cooked.delete(n)}const m=protoZ[n].clone();m.castShadow=m.receiveShadow=true;return m};
-export const warmZoo=(first,set=1)=>Promise.all(SETS[set].filter(n=>!protoZ[n]&&!cooked.has(n)).map(n=>{const k='z:'+n;let j=busy.get(k);if(!j){j={k,n,h:null};j.p=new Promise(r=>j.ok=r);busy.set(k,j);first?wait.unshift(j):wait.push(j)}else if(first&&wait.includes(j)){wait=wait.filter(q=>q!==j);wait.unshift(j)}pump();return j.p}));
+export const warmZoo=(first,set=1)=>Promise.all(SETS[set].filter(n=>!protoZ[n]&&!cooked.has(n)).map(n=>{const k='z:'+n;let j=busy.get(k);if(!j){j={k,n,h:null};j.p=new Promise(r=>j.ok=r);busy.set(k,j);send(j,first)}else if(first)hurry(j);pump();return j.p}));
 export const ready=(h,i,q)=>Object.values(parts(h,i,q)).every(p=>store.has(p[0]));
-export function warm(h,i,q,first){const p=parts(h,i,q),W=[];for(const n in p){const k=p[n][0];if(store.has(k)){put(k,store.get(k));continue}let j=busy.get(k);if(!j){j={k,n,h:{...h},i,q};j.p=new Promise(r=>j.ok=r);busy.set(k,j);first?wait.unshift(j):wait.push(j)}else if(first&&wait.includes(j)){wait=wait.filter(q=>q!==j);wait.unshift(j)}W.push(j.p)}pump();return Promise.all(W)}
+export function warm(h,i,q,first){const p=parts(h,i,q),W=[];for(const n in p){const k=p[n][0];if(store.has(k)){put(k,store.get(k));continue}let j=busy.get(k);if(!j){j={k,n,h:{...h},i,q};j.p=new Promise(r=>j.ok=r);busy.set(k,j);send(j,first)}else if(first)hurry(j);W.push(j.p)}pump();return Promise.all(W)}
 if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope)self.onmessage=e=>{const[h,i,q,n]=e.data,v=make({h,i,q,n});self.postMessage(v,[v.P.buffer,v.N.buffer,v.W.buffer,v.H.buffer,v.I.buffer,v.M.buffer])};
 /* ---------- the finished hero: same skeleton as before, one mesh for each moving part ---------- */
 export function build(h,i=0,q=Q_GAME){const b=BUILD[i]||BUILD[0],pal=palette(h),root=new T.Group(),p={},sx=3.7*b.w,o=parts(h,i,q),set=(n,piv,par=root,pos=piv)=>{const m=toMesh(keep(...o[n]),pal,piv);m.position.set(...pos);par.add(m);return p[n]=m};

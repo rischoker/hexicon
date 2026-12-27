@@ -35,6 +35,12 @@ Partidas en `localStorage`: `hexicon-dungeon-1` y `hexicon-dungeon-2`.
 - Al final, la pizarra muestra lo del grupo y cada celular lo suyo en privado (`tally`, `tips`).
 - Partidas en grupo guardadas aparte: `hexicon-dungeon-N-party`.
 
+## Rendimiento (dic 2026)
+- El peso está en la tarjeta gráfica, no en el procesador (<1 ms de lógica y ~5 ms de órdenes de dibujo por cuadro).
+- **Formas guardadas:** `disk` en `toy.js` guarda lo esculpido en IndexedDB (`hexicon-shapes`, ~30 MB). La primera visita esculpe; las siguientes abren casi al instante. Cada deploy cambia la huella y borra lo viejo, así que conviene no publicar justo antes de una clase.
+- **Calidad automática:** `lower()` en `dungeon.js` baja por pasos (1: sombras y reflejos por turnos y suavizado 2x; 2: sin suavizado; 3-4: menos resolución; 5: sin bloom; 6: sin reflejos). El nivel se recuerda 7 días en `hexicon-quality`.
+- **Telón:** `curtain()` prepara los efectos antes de mostrar el calabozo. Un efecto nuevo con shader propio debe sumarse ahí.
+
 ## Render
 - Servicio `hexicon-game` (srv-dcobgh7lk1mc73ecs6e0, plan free, **Virginia**, más cerca de Colombia que Oregon: menos retraso en los celulares): https://hexicon-game.onrender.com · autodeploy desde `main`. Salud: `/healthz`. Los archivos van en `/v/<huella>/` y se guardan un año en el navegador; no hay que subir números de versión a mano.
 - El primer servicio, `hexicon` (srv-dco98lkipgvc73englmg, Oregon, hexicon-kfyn.onrender.com), quedó de respaldo; Leo decide si se suspende.
