@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: hexicon
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: ARCADE_PASS_SECRET   # la misma del hub; se pone a mano en Render
+        sync: false
