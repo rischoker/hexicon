@@ -7,7 +7,10 @@ Aventura cooperativa de acertijos y acción para practicar inglés. Seis héroes
 | The Buried Scriptorium | orden de palabras, direcciones, secuencia, tercera persona (-s) | S-Thief |
 | The Sunken Market | in / on / at, preposiciones de lugar, movimiento y tiempo | The Misplacer |
 
-Se juega en un PC (teclado, ratón o pantalla táctil). Un jugador guía al grupo y los otros cinco héroes los mueve el computador. Los celulares como control todavía no existen.
+Dos formas de jugar:
+
+- **Con celulares (1 a 6 personas):** *Play with phones* abre el lobby. Cada quien escanea el QR, escoge y viste a su héroe, y el celular es el control. Se puede entrar con la partida empezada; quien se cae vuelve a su mismo héroe y mientras tanto lo mueve el computador.
+- **En un solo PC:** una persona guía (teclado, ratón o pantalla táctil) y los otros cinco los mueve el computador.
 
 ```bash
 npm install && npm start   # http://localhost:3000

@@ -11,7 +11,10 @@ Juego de Leonardo (Teacher Leo, GitHub `rischoker`). Háblale en **español**, c
 ## Archivos (`public/`, módulos ES sin compilar, todo por código: no hay modelos ni audios)
 | Archivo | Qué es |
 |---|---|
-| `main.js` | creador de héroes y botones de los calabozos |
+| `main.js` | creador de héroes, lobby y botones de los calabozos |
+| `net.js` | la sala vista desde la pantalla grande: quién está, palancas, QR ampliable, mensajes a cada celular |
+| `phone.html` | el celular entero en un archivo. **JavaScript ES5 a propósito** (celulares viejos), sin 3D; ~10 KB comprimido |
+| `../rooms.js` | salas en el servidor (Socket.IO): solo pasa mensajes y recuerda quién es quién |
 | `dungeon.js` | motor: salas, movimiento, enemigos, armas, compañeros, cámara, HUD. `start(party, mine, exit, {dun})` |
 | `dmap.js` | mapas y textos del calabozo 1 |
 | `dun2.js`, `kraken.js` | calabozo 2: mapas, textos, criaturas, lógica de salas y jefe. **Modelo para un calabozo 3** |
@@ -23,6 +26,15 @@ Juego de Leonardo (Teacher Leo, GitHub `rischoker`). Háblale en **español**, c
 
 Partidas en `localStorage`: `hexicon-dungeon-1` y `hexicon-dungeon-2`.
 
+## Varias personas (celulares)
+- El juego corre **solo en la pantalla grande**. `dungeon.js` recibe `net` (de `net.js`): `hu(h)` dice si a ese héroe lo mueve una persona, `hums()` son todas, `me` es solo el héroe que siguen la cámara y los del computador. Al programar una sala nueva usa `K.hums()`, `K.any(f)`, `K.hu(h)`, nunca `K.me` para saber quién actuó.
+- Rutas abiertas (sin llave): `/play`, `/j/<código>`, `/qr.svg`, `/socket.io`, archivos. La llave solo protege `/`, `/index.html` y `/v/*/index.html`.
+- Reconexión: el celular guarda su `pid` y vuelve a su héroe; si deja de hablar 6 s lo mueve el computador; a los 60 s otra persona puede tomar ese héroe. Si se recarga la pantalla grande (o se reinicia el servidor) la sala vuelve con el mismo código.
+- Puertas en grupo: todos juntos pasan ya; la mayoría, a los 5 s; la mitad, a los 8 s. No cuentan los petrificados, desconectados ni quien lleva 15 s quieto.
+- Cámara: se abre hasta 1,45; quien queda fuera ve su placa en el borde y a los 5 s vuelve en una burbuja.
+- Al final, la pizarra muestra lo del grupo y cada celular lo suyo en privado (`tally`, `tips`).
+- Partidas en grupo guardadas aparte: `hexicon-dungeon-N-party`.
+
 ## Render
 - Servicio `hexicon` (srv-dco98lkipgvc73englmg, plan free, Oregon): https://hexicon-kfyn.onrender.com · autodeploy desde `main`. Salud: `/healthz`. Los archivos van en `/v/<huella>/` y se guardan un año en el navegador; no hay que subir números de versión a mano.
 - Id en el hub: `hexicon`. `ARCADE_PASS_SECRET` va en Render → Environment, nunca aquí.
@@ -33,6 +45,7 @@ Playwright con Chromium sin GPU. Servir `public/` en el puerto 8123 (`python3 -m
 - `t_toy.html` + `opts.py` dibujan modelos sueltos (copiar `t_toy.html` a `public/` solo mientras se prueba; no subirlo).
 - Con `?test` en la dirección, `window.T` y el objeto que devuelve `start` permiten manejar el juego desde la consola.
 
+- Celulares: `node tools/qa/rooms.test.js <url>` (salas), `lobby.py` y `e2e.py` (páginas móviles de verdad contra el servidor), y `python3 party.py 6` genera `d8p.py`/`d2p.py`: los dos calabozos completos con 6 personas simuladas (también 1 y 3).
+
 ## Pendiente
-- Celulares como control y salas por QR (hoy solo juega una persona y el resto son del computador).
-- Sin probar: PC de la academia, iPhone, red de la academia.
+- Sin probar con aparatos reales: PC de la academia, iPhone, red de la academia.

@@ -13,7 +13,7 @@ module.exports = function rooms(server, log = console.log) {
   const io = new Server(server, { serveClient: false, perMessageDeflate: false, httpCompression: true, pingInterval: 8000, pingTimeout: 9000, maxHttpBufferSize: 2e5, cors: { origin: false } });
   const R = new Map();
   const code4 = () => { for (;;) { let c = ''; for (let i = 0; i < 4; i++) c += LETTERS[crypto.randomInt(LETTERS.length)]; if (!R.has(c)) return c; } };
-  const list = r => [...r.pl.values()].map(p => ({ slot: p.slot, id: p.id, name: p.name, on: !!p.sock, ready: p.ready, ms: p.ms, ua: p.ua }));
+  const list = r => [...r.pl.values()].map(p => ({ slot: p.slot, id: p.id, name: p.name, on: !!p.sock && !p.mute, ready: p.ready, ms: p.ms, ua: p.ua }));
   const heroes = r => r.heroes.map((h, i) => { const p = [...r.pl.values()].find(p => p.slot === i); return { ...h, by: p ? p.name : null, off: !!p && !p.sock && Date.now() - p.seen > GRACE }; });
   const tell = r => { r.host && r.host.emit('roster', list(r)); for (const p of r.pl.values()) p.sock && p.sock.emit('room', view(r, p)); };
   const view = (r, p) => ({ phase: r.phase, up: !!r.host, slot: p.slot, name: p.name, ready: p.ready, heroes: heroes(r), look: p.slot >= 0 ? r.heroes[p.slot].look : null });
@@ -24,7 +24,7 @@ module.exports = function rooms(server, log = console.log) {
   io.on('connection', s => {
     s.data = {}; let n = 0, t0 = Date.now();
     const ua = str(s.handshake.headers['user-agent'], 200), phone = /iPhone|iPad/.test(ua) ? 'iPhone' : /Android ([\d.]+)/.test(ua) ? 'Android ' + RegExp.$1 : 'PC';
-    s.use((_, next) => { const now = Date.now(); if (now - t0 > 1000) { t0 = now; n = 0; } if (++n <= 70) next(); });   // un celular loco no tumba la sala
+    s.use((_, next) => { const now = Date.now(); if (now - t0 > 1000) { t0 = now; n = 0; } if (++n <= 70) { const p = me(); if (p) { p.heard = now; if (p.mute) { p.mute = false; tell(room()); } } next(); } });   // un celular loco no tumba la sala
     const room = () => R.get(s.data.code), me = () => { const r = room(); return r && r.pl.get(s.data.pid); }, isHost = () => { const r = room(); return r && r.host === s ? r : null; };
     const on = (e, f) => s.on(e, (...a) => { try { f(...a); } catch (x) { log('[sala]', e, x.message); } });
     const ok = (cb, v) => typeof cb === 'function' && cb(v);
@@ -56,7 +56,7 @@ module.exports = function rooms(server, log = console.log) {
       if (!p) { if (r.pl.size >= 12) for (const k of [...r.pl.values()]) if (!k.sock && Date.now() - k.seen > GRACE) r.pl.delete(k.pid); if (r.pl.size >= 12) return ok(cb, { err: 'full' });
         p = { pid: /^[\w-]{16,40}$/.test(d.pid || '') ? d.pid : id(15), id: id(5), slot: -1, ready: false, ms: 0 }; r.pl.set(p.pid, p); }
       if (p.sock && p.sock !== s) { p.sock.emit('bye', 'moved'); p.sock.data = {}; }
-      p.name = str(d.name, 12) || p.name || 'Player'; p.sock = s; p.seen = Date.now(); p.ua = phone; s.data = { code: r.code, pid: p.pid };
+      p.name = str(d.name, 12) || p.name || 'Player'; p.sock = s; p.mute = false; p.seen = p.heard = Date.now(); p.ua = phone; s.data = { code: r.code, pid: p.pid };
       ok(cb, { pid: p.pid, back }); log(`[sala ${r.code}] ${back ? 'vuelve' : 'entra'} ${phone} ${s.conn.transport.name}`);
       r.pics.forEach((u, i) => u && (p.slot < 0 || p.slot === i) && s.emit('pic', i, u)); if (r.phase === 'play') s.emit('st', { ...r.lastAll, ...(r.last[p.slot] || {}) }); tell(r); keep(r); });
     on('take', (i, cb) => { const r = room(), p = me(); if (!p) return; i = int(i, -1, 5); if (i >= 0 && !free(r, i, p)) return ok(cb, { err: 'taken' }); p.slot = i; p.ready = i >= 0 && r.phase === 'play'; ok(cb, { ok: 1 }); if (i >= 0) { r.pics[i] && s.emit('pic', i, r.pics[i]); if (r.phase === 'play') s.emit('st', { ...r.lastAll, ...(r.last[i] || {}) }); } else r.pics.forEach((u, k) => u && s.emit('pic', k, u)); tell(r); keep(r); });
@@ -72,6 +72,8 @@ module.exports = function rooms(server, log = console.log) {
   });
   /* el aspecto de un héroe: solo palabras y colores conocidos por su forma, nunca texto libre */
   function look(v) { const o = {}; if (v && typeof v === 'object') for (const k of ['sex', 'skin', 'eye', 'eyes', 'hair', 'hairC', 'fit', 'c1', 'c2', 'c3', 'hat', 'hatC', 'face', 'faceC', 'back', 'backC', 'neck', 'neckC']) if (typeof v[k] === 'string' && /^(#[0-9a-f]{6}|[A-Za-z ]{1,16})$/.test(v[k])) o[k] = v[k]; return o; }
+  /* un celular que deja de hablar 6 s (sin internet, pantalla bloqueada) pasa a la computadora sin esperar a que se cierre la conexión */
+  setInterval(() => { for (const r of R.values()) { let c = 0; for (const p of r.pl.values()) if (p.sock && !p.mute && Date.now() - p.heard > 6000) p.mute = c = true; if (c) tell(r); } }, 1000).unref();
   setInterval(() => { for (const r of R.values()) if (!r.host && Date.now() - r.gone > EMPTY) { for (const p of r.pl.values()) p.sock && p.sock.emit('bye', 'end'); R.delete(r.code); } }, 60e3).unref();
   return { io, R, count };
 };

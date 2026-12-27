@@ -156,8 +156,8 @@ var ask=function(e){no(e);buzz(12);sock&&sock.emit('b',1)};$('ask').addEventList
 /* teclado, para probar en un computador */
 var ky={};window.addEventListener('keydown',function(e){if(scr!=='c')return;if(e.keyCode===32&&!e.repeat)hit();ky[e.keyCode]=1;kb()});window.addEventListener('keyup',function(e){ky[e.keyCode]=0;if(scr==='c')kb()});function kb(){X=(ky[39]?1:0)-(ky[37]?1:0);Y=(ky[40]?1:0)-(ky[38]?1:0);nub();push()}
 /* ---------- señal, bloqueo de pantalla y vuelta de segundo plano ---------- */
-setInterval(function(){if(!sock||!sock.connected||!joined)return;var t=Date.now();sock.emit('p',rtt,function(){var r=Date.now()-t;rtt=rtt?Math.round(rtt*.6+r*.4):r;$('sig').children[0].style.background=rtt<150?'#7ddb63':rtt<320?'#ffd24a':'#ff6a5a';$('sig').children[1].textContent=rtt+' ms'})},2500);
-function back(){if(!sock||document.hidden)return;awake();if(!sock.connected){sock.connect();return}var ok=0;sock.emit('p',rtt,function(){ok=1});setTimeout(function(){if(!ok&&sock.connected){sock.disconnect();sock.connect()}},1800)}
+var heard=0;setInterval(function(){if(!sock||!sock.connected||!joined||document.hidden)return;var t=Date.now();if(heard&&t-heard>7500){heard=0;sock.disconnect();sock.connect();return}if(!heard)heard=t;sock.emit('p',rtt,function(){heard=Date.now();var r=Date.now()-t;rtt=rtt?Math.round(rtt*.6+r*.4):r;$('sig').children[0].style.background=rtt<150?'#7ddb63':rtt<320?'#ffd24a':'#ff6a5a';$('sig').children[1].textContent=rtt+' ms'})},2500);
+function back(){if(!sock||document.hidden)return;awake();heard=0;if(!sock.connected){sock.connect();return}var ok=0;sock.emit('p',rtt,function(){ok=1});setTimeout(function(){if(!ok&&sock.connected){sock.disconnect();sock.connect()}},1800)}
 document.addEventListener('visibilitychange',function(){document.hidden?stop():back()});window.addEventListener('pageshow',back);window.addEventListener('online',back);window.addEventListener('blur',stop);
 var wl=null;function awake(){try{if(navigator.wakeLock&&!document.hidden&&(!wl||wl.released))navigator.wakeLock.request('screen').then(function(w){wl=w},function(){})}catch(e){}}
 document.addEventListener('touchend',awake,{passive:true});

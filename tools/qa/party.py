@@ -1,0 +1,18 @@
+# convierte los robots de un jugador en partidas de varios: python3 party.py N  → botp.py, bot2p.py, d8p.py, d2p.py
+import sys
+N=int(sys.argv[1])
+AD="""{window.LD=0;window.NH=%d;const fake={pads:[0,1,2,3,4,5].map(i=>i<NH?{id:'p'+i,name:'P'+i,on:true,x:0,z:0,hit:0}:null),level:'A2',down:false,sent:[{},{},{},{},{},{}],al:{},bytes:0,send(i,v){for(const k in v){const j=JSON.stringify(v[k]);if(k==='call'||this.sent[i][k]!==j){this.sent[i][k]=j;this.bytes+=j.length+20}}if(v.call)G.hs[i].task={q:window.OQ,t:G.T}},all(v){for(const k in v){const j=JSON.stringify(v[k]);if(this.al[k]!==j){this.al[k]=j;this.bytes+=j.length+20}}}};window.fake=fake;
+window.wrap=()=>{const u=G.update,or=G.order;G.order=q=>{if(q.k==='post'&&NH>2)q=G.R.objs.filter(p=>p.k==='post').sort((a,b)=>Math.abs(b.x-G.hs[LD].x)-Math.abs(a.x-G.hs[LD].x))[0];window.OQ=q;or(q,G.hs[LD])};G.sw=i=>{LD=i};G.hs.forEach(h=>h.task=null);
+const walk=(h,x,z,tol)=>{const p=fake.pads[h.i];if(Math.hypot(x-h.x,z-h.z)<tol||h.rock||h.fall||h.bb){p.x=p.z=0;h.pq=null;return true}if(!h.pq||G.T>h.pqt){h.pq=G.route(h,x,z);h.pqt=G.T+.5}if(!h.pq){p.x=p.z=0;return false}while(h.pq.length>1&&Math.hypot(h.pq[0][0]-h.x,h.pq[0][1]-h.z)<5)h.pq.shift();const[a,b]=h.pq[0],d=Math.hypot(a-h.x,b-h.z)||1;p.x=(a-h.x)/d;p.z=(b-h.z)/d;return false};
+G.update=d=>{const L=G.hs[LD],k=G.keys,p=fake.pads[LD];p.x=(k.d?1:0)-(k.a?1:0);p.z=(k.s?1:0)-(k.w?1:0);
+ for(const h of G.hs)if(h.i<NH&&h.i!==LD){h.hp=Math.max(h.hp,2);const t=h.task,q=t&&t.q;if(q&&!q.done&&!q.dead&&G.T-t.t<9){const D=Math.hypot(q.x-h.x,q.z-h.z),re=q.need===4?3:h.i===0?120:h.i===2?112:h.i===5?40:16;if(D<re){fake.pads[h.i].x=fake.pads[h.i].z=0;if(q.need!==4&&h.cd<=0)G.use(h,q)}else walk(h,(h.i===0||h.i===2)&&D<200?L.x:q.x,(h.i===0||h.i===2)&&D<200?L.z:q.z,3)}
+  else if(G.R.goods&&G.R.goods.some(g=>g.st==='held'&&g.by===h)){/*SPB*/const g=G.R.goods.find(g=>g.by===h),a=[[8,6],[11,6.45],[20,7],[30,7],[8,15.2],[8,21],[25.6,19]][g.s],X=G.X(a[0]),Z=G.Z(a[1]);if(Math.hypot(X-h.x,Z-h.z)<21){fake.pads[h.i].x=fake.pads[h.i].z=0;if(h.cd<=0)G.use(h)}else walk(h,X,Z+(g.s<4?12:0),3)}
+  else{h.task=null;const e=G.R.en.find(e=>Math.hypot(e.x-h.x,e.z-h.z)<60);if(e&&h.cd<=0&&h.i!==2&&Math.random()<.1)G.use(h,e);const s=G.R.sl&&!G.has('whisper');if(s||G.R.id==='quarry'&&!G.has('quarry')){fake.pads[h.i].x=fake.pads[h.i].z=0}else walk(h,L.x+(G.gt.d?0:(G.R.cho?.4:1)*Math.cos(h.i*1.3)*22),L.z+(G.gt.d?0:(G.R.cho?.4:1)*Math.sin(h.i*1.3)*22),6)}}
+ u(d)}}}"""%N
+for a,b in(('bot.py','botp.py'),('bot2.py','bot2p.py')):
+    s=open(a).read();assert '{test:1' in s,a
+    s=s.replace("{test:1","{net:fake,test:1").replace('G.hs[G.me]','G.hs[LD]').replace('window.G=m.start',AD+';window.G=m.start',1).replace("G.begin();","G.begin();wrap();")
+    s=s.replace("G.keys[k]=0;L.push(from","G.keys[k]=0;/*DOORLOG*/if(G.S.room===from&&from!==to)L.push('  jam '+(d.x|0)+','+(d.z|0)+' '+G.hs.map(h=>(h.x|0)+','+(h.z|0)+(h.rock?'R':'')+(h.bb?'B':'')+(h.task?'T':'')).join(' ')+' '+G.gt.e.textContent+' cine '+!!G.cine);L.push(from");s=s.replace('tick(45);const from=G.S.room;','/*YAFUI*/tick(45);if(G.S.room===to){L.push("-> "+to+" (entre todos)");return}const from=G.S.room;');s=s.replace('i++){G.keys[k]=1;G.update(dt)}G.keys[k]=0;/*DOORLOG','i++){/*CENTRA*/if(i%60===59)go(d.x-d.v[0]*6,d.z-d.v[1]*6,120);G.keys[k]=1;G.update(dt)}G.keys[k]=0;/*DOORLOG');s=s.replace('i<90&&G.S.room===from','i<420&&G.S.room===from');open(b,'w').write(s)
+for a,b in(('d8.py','d8p.py'),('d2.py','d2p.py')):
+    s=open(a).read().replace("open('bot.py')","open('botp.py')").replace("open('bot2.py')","open('bot2p.py')").replace('G.hs[G.me]','G.hs[LD]')
+    open(b,'w').write(s)
