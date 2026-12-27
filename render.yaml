@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: hexicon
+    name: hexicon-game
     runtime: node
     plan: free
-    region: oregon
+    region: virginia
     buildCommand: npm install --omit=dev
     startCommand: npm start
     healthCheckPath: /healthz
