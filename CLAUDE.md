@@ -24,7 +24,7 @@ Juego de Leonardo (Teacher Leo, GitHub `rischoker`). Háblale en **español**, c
 Partidas en `localStorage`: `hexicon-dungeon-1` y `hexicon-dungeon-2`.
 
 ## Render
-- Servicio `hexicon` (plan free), autodeploy desde `main`. Salud: `/healthz`. Los archivos van en `/v/<huella>/` y se guardan un año en el navegador; no hay que subir números de versión a mano.
+- Servicio `hexicon` (srv-dco98lkipgvc73englmg, plan free, Oregon): https://hexicon-kfyn.onrender.com · autodeploy desde `main`. Salud: `/healthz`. Los archivos van en `/v/<huella>/` y se guardan un año en el navegador; no hay que subir números de versión a mano.
 - Id en el hub: `hexicon`. `ARCADE_PASS_SECRET` va en Render → Environment, nunca aquí.
 
 ## Probar (`tools/qa/`)
